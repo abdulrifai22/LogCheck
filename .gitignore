@@ -11,3 +11,7 @@ dist/
 *.jpeg
 *.png
 *.pdf
+
+# Hasil build / ekstrak rilis — jangan di-commit
+_internal/
+*.exe
