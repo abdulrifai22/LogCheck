@@ -207,6 +207,7 @@ function viewHole() {
   return `
   <section class="head"><div><a href="#" data-view="dashboard">← DPO ${esc(r.dpo_id)}</a>
     <h1 class="title mono">${esc(h.hole)} ${chip(h.status)}</h1>
+    ${h.sheets ? `<div class="path">Sheet dibaca: <strong>${esc(h.sheets.logging.join(", ") || "—")}</strong> · recovery: <strong>${esc(h.sheets.recovery || "—")}</strong>${h.sheets.skipped.length ? ` · diabaikan: ${esc(h.sheets.skipped.join(", "))}` : ""}</div>` : ""}
     <div class="path">Project ${esc(h.project)}${h.project_detected ? ` (Hole ID ${h.project_detected === "GC" ? "3" : "2"} huruf)` : ""} · ${sevCounts(h.counts)}</div></div>
     <div class="actions"><button class="btn" data-act="open" data-path="${esc(h.path)}">Buka folder hole</button>${h.excel ? `<button class="btn" data-act="open" data-path="${esc(h.excel)}">Buka Excel</button>` : ""}</div></section>
   <div class="row">

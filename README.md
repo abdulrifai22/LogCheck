@@ -14,12 +14,17 @@ sesuai **WBN-GEO-SOP-013 Logging & Sampling Rev05** dan **SOP End of Hole & Qual
 Type project dideteksi otomatis dari Hole ID: **3 huruf** di depan (mis. `KRG7913`) = GC, **2 huruf** = RDP.
 Bisa diganti manual di pilihan *Type project*.
 
+Sheet Excel dikenali dari **isinya**, bukan namanya: sheet yang punya tabel *From / To / Sample ID* dibaca sebagai
+sample log (boleh lebih dari satu sheet), sheet yang punya tabel *Drill run / Core recovery* dibaca sebagai recovery log,
+sheet lain diabaikan. Judul kolom juga boleh bervariasi (mis. `Depth From` / `From (m)`, `Sample ID` / `Sample No`,
+`Remark` / `Keterangan`).
+
 ### Struktur folder yang dibaca
 
 ```
 DPO/
   KRG7913/
-    KRG7913.xlsx            ← sheet LOGGING, LOGGING (2), …, RECOVERY
+    KRG7913.xlsx            ← sheet logging & recovery (nama bebas: LOGGING, Log, Log 2, Rec, …)
     KRG7913A/0-4.jpg …      ← foto core box, nama = from-to
     KRG7913B/0-4.jpg …
     KARUNG/…

@@ -132,6 +132,7 @@ def analyze_hole(folder: Path, project_override: str | None = None) -> dict:
         excel=str(excel), header=hw.header, samples=samples,
         findings=[x.to_dict() for x in findings],
         stats={**checker.stats, **finfo},
+        sheets={"logging": hw.logging_sheets, "recovery": hw.recovery_sheet, "skipped": hw.skipped_sheets},
         runs=[{"from": r.depth_from, "to": r.depth_to, "run": r.run, "core": r.core, "pct": r.pct} for r in hw.runs],
     )
     return result

@@ -11,7 +11,7 @@ from logcheck.rules import detect_project, pair_tag, required_qaqc
 HOLE = "ABC1234"
 
 
-def make_hole(root: Path, hole=HOLE, mutate=None):
+def make_hole(root: Path, hole=HOLE, mutate=None, log_name="LOGGING", rec_name="RECOVERY", headers=None, extra_sheet=False):
     """Hole 0-10 m: LIM 0-3, FSAP 3-5, RSAP 5-7, blank, BRK 7-10 (2 sheet tidak perlu), + 1 dup."""
     rows = [
         # from,to,len,rec,major,minor,minor%,rock%,rock,min1,min2,wd,wdmin,serp,remark
@@ -35,7 +35,7 @@ def make_hole(root: Path, hole=HOLE, mutate=None):
     folder.mkdir(parents=True)
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "LOGGING"
+    ws.title = log_name
     header = [("EOH", "10,00 M"), ("Thickness of  Limonite", "3,00 M"), ("Thickness of SAP (Fsap + Rsap)", "4,00 M"),
               ("Total Rec (%)", "98,00%"), ("DPO ID", "DPO0001"), ("Number of samples", f"{hole}01-{hole}{n:02d}"),
               ("Core Size", "HQ")]
@@ -47,6 +47,8 @@ def make_hole(root: Path, hole=HOLE, mutate=None):
         ws.cell(i, 20, k); ws.cell(i, 24, ":"); ws.cell(i, 25, v)
     top = ["Depth From", "Depth To", "Sample Length", None, "Sample Rec %", "Major", "Minor", "Minor %", "Rock%",
            "Rock Type", "Sample ID", "Mineral", None, None, None, "Weathering degree", None, "Serpentinization rate", "Remark"]
+    if headers:
+        top = [headers.get(v, v) for v in top]
     for c, v in enumerate(top, start=1):
         ws.cell(11, c, v)
     for c, v in zip(range(12, 18), ["Min 1", "Min 2", "Min 3", "Min 4", "Major", "Minor"]):
@@ -67,10 +69,15 @@ def make_hole(root: Path, hole=HOLE, mutate=None):
                 ws.cell(r, 11, row[-1][4:]); ws.cell(r, 19, None)
         r += 1
     ws.cell(r + 1, 1, "Remark")
-    rec = wb.create_sheet("RECOVERY")
+    if extra_sheet:
+        junk = wb.create_sheet("Legenda")
+        junk["A1"] = "Kode mineral"; junk["A2"] = "Gth"; junk["B2"] = "Goethite"
+    rec = wb.create_sheet(rec_name)
     rec.cell(3, 1, "DRILL HOLE"); rec.cell(3, 2, hole)
     rec.cell(2, 3, "TOTAL DEPTH :"); rec.cell(2, 4, "10,00 M")
-    rec.cell(6, 1, "DATE"); rec.cell(6, 2, "DRILLING")
+    for c, v in enumerate(["DATE", "DRILLING", None, "DRILL RUN (m)", "DRILL CORE RECOVERY (m)", "PERCENTAGE RECOVERY (%)"], start=1):
+        rec.cell(6, c, v)
+    rec.cell(7, 2, "FROM (m)"); rec.cell(7, 3, "TO (m)")
     rr = 8
     for i in range(10):
         core = 0.8 if i == 5 else 1
@@ -153,6 +160,23 @@ class RuleTests(unittest.TestCase):
         wb["RECOVERY"]["B3"] = "ABC1243"
         wb.save(self.root / HOLE / f"{HOLE}.xlsx")
         self.assertIn("H01", codes(analyze_dpo(str(self.root))))
+
+    def test_other_sheet_names_are_read(self):
+        make_hole(self.root, log_name="Log", rec_name="Rec", extra_sheet=True)
+        r = analyze_dpo(str(self.root))
+        self.assertEqual(codes(r), ["R03"])
+        self.assertEqual(r["holes"][0]["stats"]["samples"], 12)
+
+    def test_column_header_variants(self):
+        variants = {"Depth From": "From (m)", "Depth To": "To (m)", "Sample ID": "Sample No", "Sample Rec %": "Rec %",
+                    "Sample Length": "Length", "Remark": "Keterangan", "Rock Type": "Lithology"}
+        make_hole(self.root, log_name="Sample Log", headers=variants)
+        r = analyze_dpo(str(self.root))
+        self.assertEqual(codes(r), ["R03"])
+
+    def test_no_logging_sheet_reported(self):
+        make_hole(self.root, headers={"Sample ID": "Xyz", "Depth From": "Abc"})
+        self.assertIn("X01", codes(analyze_dpo(str(self.root))))
 
     def test_required_qaqc(self):
         self.assertEqual(required_qaqc(100, "GC"), (2, 3))
