@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogCheck</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5EC2B4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="20" rx="1"/><path d="M9 7h6M9 12h6M9 17h6"/></svg>
+    <div>
+      <div class="brand-name">LogCheck <span id="ver" class="ver"></span></div>
+      <div class="brand-sub">Validasi logging &amp; sampling · WBN-GEO-SOP-013 · SOP EOH &amp; QC</div>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Menu">
+    <button data-view="dashboard" class="tab active">Dashboard</button>
+    <button data-view="rules" class="tab">Aturan SOP</button>
+    <button data-view="settings" class="tab">Pengaturan <span id="upd-dot" class="dot" hidden></span></button>
+  </nav>
+  <div class="actions">
+    <label class="muted-light" for="project">Type project</label>
+    <select id="project">
+      <option value="">Otomatis (dari Hole ID)</option>
+      <option value="GC">GC · Grade Control</option>
+      <option value="RDP">RDP · Resource Dev.</option>
+    </select>
+    <button id="pick" class="btn primary">Pilih Folder DPO…</button>
+  </div>
+</header>
+
+<div id="update-banner" class="update-banner" hidden></div>
+<main id="app"></main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+name: Build & Release
+
+# Jalan setiap ada tag versi baru, mis. v1.1.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Cek versi = tag
+        shell: pwsh
+        run: |
+          $v = python -c "import logcheck; print(logcheck.__version__)"
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "Versi di logcheck/__init__.py ($v) tidak sama dengan tag ${{ github.ref_name }}" }
+      - name: Test
+        run: python -m unittest discover -s tests -v
+      - name: Build exe
+        run: pyinstaller LogCheck.spec --noconfirm
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/LogCheck -DestinationPath LogCheck-${{ github.ref_name }}.zip
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LogCheck-${{ github.ref_name }}.zip
+          generate_release_notes: true

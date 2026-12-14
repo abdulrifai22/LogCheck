@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.zip
+.venv/
+# Jangan pernah commit data logging / SOP perusahaan
+*.xlsx
+*.xls
+*.jpg
+*.jpeg
+*.png
+*.pdf
