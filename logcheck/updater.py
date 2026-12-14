@@ -69,7 +69,8 @@ class Updater:
                 self._set(status="error", error=f"Gagal cek update (HTTP {e.code})")
             return self.snapshot()
         except Exception as e:
-            self._set(status="error", error=f"Gagal cek update: tidak ada koneksi ke GitHub ({e.__class__.__name__})")
+            reason = getattr(e, "reason", e)
+            self._set(status="error", error=f"Gagal cek update: tidak bisa terhubung ke GitHub ({reason})")
             return self.snapshot()
         tag = data.get("tag_name", "")
         asset = next((a for a in data.get("assets", []) if a.get("name", "").lower().endswith(".zip")), None)
