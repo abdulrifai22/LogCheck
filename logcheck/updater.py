@@ -126,23 +126,41 @@ class Updater:
         if not is_frozen():
             self._set(status="error", error="Update hanya bisa dipasang pada versi .exe (mode developer: git pull).")
             return self.snapshot()
-        src = Path(st["staged"])
-        dst = install_dir()
-        exe = dst / "LogCheck.exe"
-        bat = self.staging / "apply_update.bat"
-        log = self.staging / "apply_update.log"
-        bat.write_text(
-            "@echo off\r\n"
-            f"set PID={os.getpid()}\r\n"
-            ":wait\r\n"
-            'tasklist /FI "PID eq %PID%" 2>nul | find "%PID%" >nul\r\n'
-            "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)\r\n"
-            f'robocopy "{src}" "{dst}" /E /IS /IT /R:5 /W:1 /NFL /NDL /NJH /NJS > "{log}"\r\n'
-            f'start "" "{exe}"\r\n',
-            encoding="utf-8",
-        )
-        subprocess.Popen(["cmd", "/c", str(bat)], creationflags=0x08000000 | 0x00000008,  # no window, detached
-                         close_fds=True)
+        launch_swap(Path(st["staged"]), install_dir(), self.staging, os.getpid())
         self._set(status="restarting")
         threading.Timer(0.8, lambda: os._exit(0)).start()
         return self.snapshot()
+
+
+CREATE_NO_WINDOW = 0x08000000
+CREATE_NEW_PROCESS_GROUP = 0x00000200
+
+
+def launch_swap(src: Path, dst: Path, staging: Path, pid: int, exe_name: str = "LogCheck.exe") -> Path:
+    """Jalankan skrip yang menunggu proses `pid` selesai, menyalin src -> dst, lalu membuka exe baru.
+
+    Catatan (bug v1.0.0/1.0.1): JANGAN pakai DETACHED_PROCESS — cmd tanpa console langsung mati.
+    `timeout` juga butuh console, jadi jeda pakai `ping`. File .bat ditulis dengan CRLF tunggal.
+    Semua program Windows dipanggil dengan path lengkap: `find` di PATH bisa milik program lain (mis. Git).
+    """
+    bat = staging / "apply_update.bat"
+    log = staging / "apply_update.log"
+    exe = dst / exe_name
+    lines = [
+        "@echo off",
+        "%SystemRoot%\\System32\\chcp.com 65001 >nul",
+        f"set PID={pid}",
+        'set "SYS=%SystemRoot%\\System32"',
+        f'echo [%date% %time%] menunggu PID %PID% > "{log}"',
+        ":wait",
+        '"%SYS%\\tasklist.exe" /FI "PID eq %PID%" /NH 2>nul | "%SYS%\\find.exe" " %PID% " >nul',
+        'if not errorlevel 1 ("%SYS%\\PING.EXE" -n 2 127.0.0.1 >nul & goto wait)',
+        f'echo [%date% %time%] menyalin file >> "{log}"',
+        f'"%SYS%\\Robocopy.exe" "{src}" "{dst}" /E /IS /IT /R:10 /W:1 /NFL /NDL /NJH /NJS >> "{log}"',
+        f'echo [%date% %time%] robocopy exit %errorlevel% >> "{log}"',
+        f'if exist "{exe}" start "" "{exe}"',
+    ]
+    bat.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
+    subprocess.Popen(["cmd", "/c", str(bat)], creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+                     close_fds=True, cwd=str(staging))
+    return log

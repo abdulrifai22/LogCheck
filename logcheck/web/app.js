@@ -68,6 +68,15 @@ async function refreshUpdate(action) {
   try { S.update = await api(action ? `/api/update/${action}` : "/api/update", action ? {} : undefined); } catch (e) { toast(e.message); }
   renderUpdate();
   if (["downloading", "extracting", "checking"].includes(S.update.status)) setTimeout(() => refreshUpdate(), 700);
+  if (S.update.status === "restarting" && !S.watchingRestart) { S.watchingRestart = true; watchRestart(); }
+}
+async function watchRestart() {
+  // server lama berhenti -> tandai jendela ini sebagai jendela lama
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1500));
+    try { await fetch("/api/update", { headers: { "X-Token": TOKEN } }); }
+    catch { S.oldClosed = true; renderUpdate(); setTimeout(() => window.close(), 8000); return; }
+  }
 }
 function renderUpdate() {
   const u = S.update || {}, b = $("#update-banner");
@@ -76,7 +85,9 @@ function renderUpdate() {
   if (u.status === "available") html = `<strong>Versi baru ${esc(u.latest)} tersedia</strong> (sekarang ${esc(u.current)}). <button class="btn primary" data-act="upd-download">Download update</button> <button class="btn" data-view="settings">Lihat perubahan</button>`;
   else if (u.status === "downloading" || u.status === "extracting") html = `Mengunduh update ${esc(u.latest)}… <div class="progress"><div style="width:${u.progress || 0}%"></div></div> ${u.progress || 0}%`;
   else if (u.status === "ready") html = `<strong>Update ${esc(u.latest)} siap dipasang.</strong> <button class="btn primary" data-act="upd-apply">Restart sekarang</button>`;
-  else if (u.status === "restarting") html = `Memasang update dan membuka ulang aplikasi…`;
+  else if (u.status === "restarting") html = S.oldClosed
+    ? `<strong>Versi lama sudah ditutup.</strong> Versi ${esc(u.latest)} terbuka di jendela baru dalam beberapa detik — jendela ini boleh ditutup. <button class="btn" data-act="close-window">Tutup jendela ini</button>`
+    : `<span class="spinner"></span> Memasang update ${esc(u.latest)}… aplikasi akan tertutup dan terbuka lagi.`;
   b.innerHTML = html; b.hidden = !html;
   if (S.view === "settings") render();
 }
@@ -305,6 +316,7 @@ document.addEventListener("click", async (e) => {
   else if (act === "upd-check") refreshUpdate("check");
   else if (act === "upd-download") refreshUpdate("download");
   else if (act === "upd-apply") refreshUpdate("apply");
+  else if (act === "close-window") window.close();
   else if (act === "clear-key") { S.config = await api("/api/settings", { api_key: "" }); render(); toast("API key dihapus"); }
 });
 document.addEventListener("keydown", (e) => {
